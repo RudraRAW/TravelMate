@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TravelMate – Travel Budget &amp; Expense Planner</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Manrope:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div>
+        <h1>🧭 TravelMate</h1>
+        <p>Plan Your Journey. Control Your Budget.</p>
+        <div class="icons" aria-hidden="true">✈️ 🏨 🍜 🛍️ 🏔️</div>
+      </div>
+      <div class="ticket">
+        <div><small>Destination</small><strong id="passDestination">Where to?</strong></div>
+        <div class="stub">
+          <small id="passDates">Add your dates</small><strong id="passDays">0 days</strong>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div id="alert" class="alert" role="alert" hidden></div>
+
+      <section class="row">
+        <article class="card stat">
+          <span>💰 Total Budget</span><strong id="totalBudget">₹0</strong>
+        </article>
+        <article class="card stat">
+          <span>🧾 Total Expenses</span><strong id="totalExpenses">₹0</strong>
+        </article>
+        <article class="card stat">
+          <span>👛 Remaining Budget</span><strong id="remaining">₹0</strong>
+        </article>
+      </section>
+      <div class="progress"><div id="progressBar"></div></div>
+      <p id="progressText" class="muted"></p>
+
+      <section class="row">
+        <form id="tripForm" class="card">
+          <h2>🗺️ Trip details</h2>
+          <label>Destination <input id="destination" required placeholder="e.g. Goa" /></label>
+          <div class="pair">
+            <label>Start date <input type="date" id="startDate" required /></label>
+            <label>End date <input type="date" id="endDate" required /></label>
+          </div>
+          <label
+            >Planned budget (INR) <input type="number" id="budget" min="1" step="0.01" required
+          /></label>
+          <button type="submit">Save Trip Details</button>
+          <p id="tripMessage" class="muted" aria-live="polite"></p>
+        </form>
+
+        <form id="expenseForm" class="card">
+          <h2 id="formTitle">➕ Add an expense</h2>
+          <label
+            >Expense name <input id="expenseName" required placeholder="e.g. Train tickets"
+          /></label>
+          <div class="pair">
+            <label
+              >Category
+              <select id="category" required></select
+            ></label>
+            <label
+              >Amount (₹) <input type="number" id="amount" min="0.01" step="0.01" required
+            /></label>
+          </div>
+          <div class="pair">
+            <label>Expense date <input type="date" id="date" required /></label>
+            <label
+              >Payment method
+              <select id="paymentMethod">
+                <option>Cash</option>
+                <option>UPI</option>
+                <option>Credit Card</option>
+                <option>Debit Card</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" id="submitBtn">Add Expense</button>
+          <button type="button" id="cancelBtn" class="ghost" hidden>Cancel edit</button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Spending by category</h2>
+        <div id="categorySummary" class="row"></div>
+      </section>
+
+      <section class="card">
+        <h2>Expenses (<span id="count">0</span>)</h2>
+        <div class="pair">
+          <input
+            type="search"
+            id="search"
+            placeholder="🔍 Search by name"
+            aria-label="Search expenses"
+          />
+          <select id="filter" aria-label="Filter by category">
+            <option value="All">All categories</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Expense Name</th>
+                <th>Category</th>
+                <th>Amount</th>
+                <th>Date</th>
+                <th>Payment Method</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="expenseList"></tbody>
+          </table>
+        </div>
+        <p id="empty" class="empty"></p>
+      </section>
+    </main>
+
+    <footer>🌍 TravelMate · Web Fundamentals project by Rudra Wakchaure</footer>
+    <script src="script.js"></script>
+  </body>
+</html>
