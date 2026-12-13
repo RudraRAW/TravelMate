@@ -4,7 +4,7 @@
 
 A responsive web app that helps friends plan a trip budget and track every expense in ₹, with no calculator and no scattered notes.
 
-🔗 Live demo:\*\* [https://rudraraw.github.io/TravelMate/](https://rudraraw.github.io/TravelMate/)
+🔗 Live demo:\\ [https://rudraraw.github.io/TravelMate/](https://rudraraw.github.io/TravelMate/)
 
 📸 Screenshots
 
