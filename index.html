@@ -18,9 +18,13 @@
         <div class="icons" aria-hidden="true">✈️ 🏨 🍜 🛍️ 🏔️</div>
       </div>
       <div class="ticket">
-        <div><small>Destination</small><strong id="passDestination">Where to?</strong></div>
+        <div>
+          <small>Destination</small
+          ><strong id="passDestination">Where to?</strong>
+        </div>
         <div class="stub">
-          <small id="passDates">Add your dates</small><strong id="passDays">0 days</strong>
+          <small id="passDates">Add your dates</small
+          ><strong id="passDays">0 days</strong>
         </div>
       </div>
     </header>
@@ -45,13 +49,19 @@
       <section class="row">
         <form id="tripForm" class="card">
           <h2>🗺️ Trip details</h2>
-          <label>Destination <input id="destination" required placeholder="e.g. Goa" /></label>
+          <label
+            >Destination
+            <input id="destination" required placeholder="e.g. Goa"
+          /></label>
           <div class="pair">
-            <label>Start date <input type="date" id="startDate" required /></label>
+            <label
+              >Start date <input type="date" id="startDate" required
+            /></label>
             <label>End date <input type="date" id="endDate" required /></label>
           </div>
           <label
-            >Planned budget (INR) <input type="number" id="budget" min="1" step="0.01" required
+            >Planned budget (INR)
+            <input type="number" id="budget" min="1" step="0.01" required
           /></label>
           <button type="submit">Save Trip Details</button>
           <p id="tripMessage" class="muted" aria-live="polite"></p>
@@ -60,7 +70,8 @@
         <form id="expenseForm" class="card">
           <h2 id="formTitle">➕ Add an expense</h2>
           <label
-            >Expense name <input id="expenseName" required placeholder="e.g. Train tickets"
+            >Expense name
+            <input id="expenseName" required placeholder="e.g. Train tickets"
           /></label>
           <div class="pair">
             <label
@@ -68,7 +79,8 @@
               <select id="category" required></select
             ></label>
             <label
-              >Amount (₹) <input type="number" id="amount" min="0.01" step="0.01" required
+              >Amount (₹)
+              <input type="number" id="amount" min="0.01" step="0.01" required
             /></label>
           </div>
           <div class="pair">
@@ -84,7 +96,9 @@
             </label>
           </div>
           <button type="submit" id="submitBtn">Add Expense</button>
-          <button type="button" id="cancelBtn" class="ghost" hidden>Cancel edit</button>
+          <button type="button" id="cancelBtn" class="ghost" hidden>
+            Cancel edit
+          </button>
         </form>
       </section>
 
@@ -125,7 +139,7 @@
       </section>
     </main>
 
-    <footer>🌍 TravelMate · Web Fundamentals project by Rudra Wakchaure</footer>
+    <footer>🌍 TravelMate · Web Fundamentals project by RAW</footer>
     <script src="script.js"></script>
   </body>
 </html>

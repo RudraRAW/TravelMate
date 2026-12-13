@@ -1,210 +1,196 @@
-const categories = {
-  Transportation: "🚆",
-  Accommodation: "🏨",
-  Food: "🍜",
-  Shopping: "🛍️",
-  Sightseeing: "📸",
-};
-let trip = load("tm_trip", { destination: "", startDate: "", endDate: "", budget: 0 });
-let expenses = load("tm_expenses", []);
+let trip = JSON.parse(localStorage.getItem("tm_trip")) || { destination: "", startDate: "", endDate: "", budget: 0 };
+let expenses = JSON.parse(localStorage.getItem("tm_expenses")) || [];
 let editId = null;
+let categories = ["Transportation", "Accommodation", "Food", "Shopping", "Sightseeing"];
 
-function $(id) {
+function get(id) {
   return document.getElementById(id);
 }
 
-function load(key, fallback) {
-  try {
-    return JSON.parse(localStorage.getItem(key)) || fallback;
-  } catch {
-    return fallback;
-  }
-}
-function save() {
+function saveData() {
   localStorage.setItem("tm_trip", JSON.stringify(trip));
   localStorage.setItem("tm_expenses", JSON.stringify(expenses));
 }
 
-function money(number) {
-  const sign = number < 0 ? "-" : "";
-  const value = Math.abs(number).toLocaleString("en-IN", { maximumFractionDigits: 2 });
-  return sign + "₹" + value;
+function getTotal(list) {
+  let sum = list.reduce(function (total, item) {
+    return total + item.amount;
+  }, 0);
+  return Math.round(sum * 100) / 100;
 }
 
-function sum(list) {
-  const total = list.reduce((result, item) => result + item.amount, 0);
-  return Math.round(total * 100) / 100;
+function showTrip() {                     // Update the boarding pass ticket
+  if (trip.destination === "") {
+    return;
+  }
+  let days = (new Date(trip.endDate) - new Date(trip.startDate)) / (1000 * 60 * 60 * 24) + 1;
+  get("passDestination").textContent = trip.destination;
+  get("passDates").textContent = trip.startDate + " to " + trip.endDate;
+  get("passDays").textContent = days + (days === 1 ? " day" : " days");
 }
 
-function showDate(date) {
-  const options = { day: "numeric", month: "short", year: "numeric" };
-  return new Date(date + "T00:00").toLocaleDateString("en-IN", options);
+function showSummary() {                // Update the budget cards, progress bar and warning
+  let spent = getTotal(expenses);
+  let left = Math.round((trip.budget - spent) * 100) / 100;
+
+  get("totalBudget").textContent = "₹" + trip.budget;
+  get("totalExpenses").textContent = "₹" + spent;
+  get("remaining").textContent = "₹" + left;
+
+  let percent = 0;
+  if (trip.budget > 0) {
+    percent = Math.round((spent / trip.budget) * 100);
+  }
+  get("progressBar").style.width = Math.min(percent, 100) + "%";
+  get("progressText").textContent = percent + "% of budget used";
+
+  // Turn the Remaining card red when the budget is exceeded
+  get("remaining").parentElement.classList.toggle("negative", left < 0);
+
+  if (trip.budget > 0 && left < 0) {
+    get("alert").hidden = false;
+    get("alert").textContent = "⚠ Budget Exceeded by ₹" + -left;
+  } else {
+    get("alert").hidden = true;
+  }
 }
 
-function safe(text) {
-  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-}
-
-function renderSummary() {
-  const spent = sum(expenses);
-  const left = Math.round((trip.budget - spent) * 100) / 100;
-  $("totalBudget").textContent = money(trip.budget);
-  $("totalExpenses").textContent = money(spent);
-  $("remaining").textContent = money(left);
-  $("remaining").parentElement.classList.toggle("negative", left < 0);
-
-  const percent = trip.budget ? (spent / trip.budget) * 100 : 0;
-  $("progressBar").style.width = `${Math.min(percent, 100)}%`;
-  $("progressBar").style.background = percent > 100 ? "var(--red)" : "var(--olive)";
-  $("progressText").textContent = trip.budget
-    ? `${percent.toFixed(0)}% of budget used`
-    : "Save your trip budget to start tracking.";
-
-  const exceeded = trip.budget > 0 && left < 0;
-  $("alert").hidden = !exceeded;
-  $("alert").textContent = exceeded ? `⚠ Budget Exceeded by ${money(-left)}` : "";
-}
-
-function renderTrip() {
-  const days = trip.startDate
-    ? (new Date(trip.endDate) - new Date(trip.startDate)) / 86400000 + 1
-    : 0;
-  $("passDestination").textContent = trip.destination || "Where to?";
-  $("passDates").textContent = days
-    ? `${showDate(trip.startDate)} to ${showDate(trip.endDate)}`
-    : "Add your dates";
-  $("passDays").textContent = `${days} ${days === 1 ? "day" : "days"}`;
-}
-
-function renderCategories() {
-  const spent = sum(expenses);
-  $("categorySummary").innerHTML = "";
-  Object.keys(categories).forEach((name) => {
-    const total = sum(expenses.filter((e) => e.category === name));
-    $("categorySummary").innerHTML +=
-      `<div>${categories[name]} ${name}<strong>${money(total)}</strong>
-      <meter min="0" max="${spent || 1}" value="${total}" aria-label="${name} share"></meter></div>`;
+function showCategories() {
+  get("categorySummary").innerHTML = "";
+  categories.forEach(function (name) {
+    let list = expenses.filter(function (item) {
+      return item.category === name;
+    });
+    get("categorySummary").innerHTML += "<div>" + name + "<strong>₹" + getTotal(list) + "</strong></div>";
   });
 }
 
-function renderTable() {
-  const query = $("search").value.trim().toLowerCase();
-  const chosen = $("filter").value;
-  const visible = expenses.filter(
-    (e) =>
-      e.expenseName.toLowerCase().includes(query) && (chosen === "All" || e.category === chosen),
-  );
+function showTable() {
+  let text = get("search").value.toLowerCase();
+  let chosen = get("filter").value;
 
-  $("expenseList").innerHTML = "";
-  visible.forEach((e) => {
-    $("expenseList").innerHTML += `<tr>
-      <td data-label="Name">${safe(e.expenseName)}</td>
-      <td data-label="Category">${categories[e.category]} ${e.category}</td>
-      <td data-label="Amount">${money(e.amount)}</td>
-      <td data-label="Date">${showDate(e.date)}</td>
-      <td data-label="Payment">${e.paymentMethod}</td>
-      <td data-label="Actions"><span>
-        <button data-action="edit" data-id="${e.id}">Edit</button>
-        <button class="danger" data-action="delete" data-id="${e.id}">Delete</button></span></td>
-    </tr>`;
+  let list = expenses.filter(function (item) {
+    return item.expenseName.toLowerCase().includes(text) && (chosen === "All" || item.category === chosen);
   });
-  $("count").textContent = expenses.length;
-  $("empty").hidden = visible.length > 0;
-  $("empty").textContent = expenses.length
-    ? "No expenses match your search or filter."
-    : "🎒 Your bag is empty. Add your first expense above.";
+
+  get("expenseList").innerHTML = "";
+  list.forEach(function (item) {
+    get("expenseList").innerHTML +=
+      "<tr>" +
+      "<td data-label='Name'>" + item.expenseName.replaceAll("<", "&lt;") + "</td>" +
+      "<td data-label='Category'>" + item.category + "</td>" +
+      "<td data-label='Amount'>₹" + item.amount + "</td>" +
+      "<td data-label='Date'>" + item.date + "</td>" +
+      "<td data-label='Payment'>" + item.paymentMethod + "</td>" +
+      "<td data-label='Actions'><span>" +
+      "<button onclick='editExpense(" + item.id + ")'>Edit</button> " +
+      "<button class='danger' onclick='deleteExpense(" + item.id + ")'>Delete</button>" +
+      "</span></td></tr>";
+  });
+
+  get("count").textContent = expenses.length;
+  get("empty").hidden = list.length > 0;
+  get("empty").textContent = "No expenses found.";
 }
 
-function render() {
-  renderTrip();
-  renderSummary();
-  renderCategories();
-  renderTable();
+function showAll() {         // Master function: updates the whole page by calling the show functions
+  showTrip();
+  showSummary();
+  showCategories();
+  showTable();
 }
 
-function resetExpenseForm() {
+function clearForm() {        // Reset the expense form and switch back to "add" mode
   editId = null;
-  $("expenseForm").reset();
-  $("formTitle").textContent = "➕ Add an expense";
-  $("submitBtn").textContent = "Add Expense";
-  $("cancelBtn").hidden = true;
+  get("expenseForm").reset();
+  get("formTitle").textContent = "➕ Add an expense";
+  get("submitBtn").textContent = "Add Expense";
+  get("cancelBtn").hidden = true;
 }
 
-$("tripForm").addEventListener("submit", (event) => {
+function editExpense(id) {
+  let item = expenses.find(function (expense) {
+    return expense.id === id;
+  });
+  editId = id;
+  get("expenseName").value = item.expenseName;
+  get("category").value = item.category;
+  get("amount").value = item.amount;
+  get("date").value = item.date;
+  get("paymentMethod").value = item.paymentMethod;
+  get("formTitle").textContent = "✏️ Edit expense";
+  get("submitBtn").textContent = "Save Changes";
+  get("cancelBtn").hidden = false;
+  get("expenseForm").scrollIntoView();
+}
+
+function deleteExpense(id) {
+  expenses = expenses.filter(function (item) {
+    return item.id !== id;
+  });
+  if (editId === id) {
+    clearForm();
+  }
+  saveData();
+  showAll();
+}
+
+// Event listeners: run code when the user submits a form, clicks or types
+get("tripForm").addEventListener("submit", function (event) {
   event.preventDefault();
-  if ($("endDate").value < $("startDate").value) {
-    $("tripMessage").textContent = "End date must be on or after the start date.";
+  if (get("endDate").value < get("startDate").value) {
+    get("tripMessage").textContent = "End date cannot be before start date.";
     return;
   }
   trip = {
-    destination: $("destination").value.trim(),
-    startDate: $("startDate").value,
-    endDate: $("endDate").value,
-    budget: Number($("budget").value),
+    destination: get("destination").value,
+    startDate: get("startDate").value,
+    endDate: get("endDate").value,
+    budget: Number(get("budget").value)
   };
-  save();
-  render();
-  $("tripMessage").textContent = "Trip details saved ✔";
+  saveData();
+  showAll();
+  get("tripMessage").textContent = "Trip saved.";
 });
 
-$("expenseForm").addEventListener("submit", (event) => {
+get("expenseForm").addEventListener("submit", function (event) {
   event.preventDefault();
-  const expense = {
+  let expense = {
     id: editId || Date.now(),
-    expenseName: $("expenseName").value.trim(),
-    category: $("category").value,
-    amount: Number($("amount").value),
-    date: $("date").value,
-    paymentMethod: $("paymentMethod").value,
+    expenseName: get("expenseName").value,
+    category: get("category").value,
+    amount: Number(get("amount").value),
+    date: get("date").value,
+    paymentMethod: get("paymentMethod").value
   };
-  if (!expense.expenseName) {
-    $("expenseName").focus();
-    return;
+
+  if (editId === null) {
+    expenses.push(expense);
+  } else {
+    let index = expenses.findIndex(function (item) {
+      return item.id === editId;
+    });
+    expenses[index] = expense;
   }
 
-  if (editId)
-    Object.assign(
-      expenses.find((e) => e.id === editId),
-      expense,
-    );
-  else expenses.push(expense);
-  save();
-  resetExpenseForm();
-  render();
+  saveData();
+  clearForm();
+  showAll();
 });
 
-$("expenseList").addEventListener("click", (event) => {
-  const { action, id } = event.target.dataset;
-  if (!action) return;
-  const expense = expenses.find((e) => e.id === Number(id));
+get("cancelBtn").addEventListener("click", clearForm);
+get("search").addEventListener("input", showTable);
+get("filter").addEventListener("change", showTable);
 
-  if (action === "delete" && confirm(`Delete "${expense.expenseName}"?`)) {
-    expenses = expenses.filter((e) => e.id !== expense.id);
-    if (editId === expense.id) resetExpenseForm();
-    save();
-    render();
-  }
-  if (action === "edit") {
-    editId = expense.id;
-    ["expenseName", "category", "amount", "date", "paymentMethod"].forEach(
-      (key) => ($(key).value = expense[key]),
-    );
-    $("formTitle").textContent = "✏️ Edit expense";
-    $("submitBtn").textContent = "Save Changes";
-    $("cancelBtn").hidden = false;
-    $("expenseForm").scrollIntoView({ behavior: "smooth" });
-  }
+categories.forEach(function (name) {
+  get("category").innerHTML += "<option>" + name + "</option>";
+  get("filter").innerHTML += "<option>" + name + "</option>";
 });
 
-$("cancelBtn").addEventListener("click", resetExpenseForm);
-$("search").addEventListener("input", renderTable);
-$("filter").addEventListener("change", renderTable);
+get("destination").value = trip.destination;
+get("startDate").value = trip.startDate;
+get("endDate").value = trip.endDate;
+get("budget").value = trip.budget || "";
+showAll();
 
-Object.keys(categories).forEach((name) => {
-  $("category").add(new Option(name, name));
-  $("filter").add(new Option(name, name));
-});
-["destination", "startDate", "endDate", "budget"].forEach(
-  (key) => ($(key).value = trip[key] || ""),
-);
-render();
+
